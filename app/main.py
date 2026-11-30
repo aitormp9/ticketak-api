@@ -1,12 +1,17 @@
 """FastAPI aplikazioa: ticketak kudeatzeko APIa."""
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from . import models, schemas, services
 from .db import get_db
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
     title="ticketak-api",
@@ -14,7 +19,15 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
 DbSession = Annotated[Session, Depends(get_db)]
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    """Zerbitzatu frontend estatikoa."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
@@ -39,8 +52,9 @@ def list_tickets(
     db: DbSession,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    q: str | None = None,
 ) -> list[models.Ticket]:
-    return services.list_tickets(db, status=status, priority=priority)
+    return services.list_tickets(db, status=status, priority=priority, q=q)
 
 
 @app.get("/tickets/{ticket_id}", response_model=schemas.TicketRead)

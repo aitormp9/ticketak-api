@@ -1,6 +1,6 @@
 """Negozio-logika: ticketen CRUD-a eta egoera-aldaketen arauak."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from . import models, schemas
@@ -45,8 +45,24 @@ def list_tickets(
     db: Session,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    q: str | None = None,
 ) -> list[models.Ticket]:
     stmt = select(models.Ticket).order_by(models.Ticket.id)
+
+    if q is not None:
+        term = q.strip()
+        if term:
+            escaped = (
+                term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            stmt = stmt.where(
+                or_(
+                    models.Ticket.title.ilike(pattern, escape="\\"),
+                    models.Ticket.description.ilike(pattern, escape="\\"),
+                )
+            )
+
     if status is not None:
         stmt = stmt.where(models.Ticket.status == status)
     if priority is not None:
