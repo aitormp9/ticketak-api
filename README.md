@@ -51,6 +51,31 @@ curl -X POST http://127.0.0.1:8000/tickets \
 curl "http://127.0.0.1:8000/tickets?status=open&priority=urgent"
 ```
 
+Ticket bat lortzeko:
+
+```bash
+curl http://127.0.0.1:8000/tickets/1
+```
+
+```json
+{
+  "id": 1,
+  "title": "APIak 500 ematen du",
+  "description": "Ordainketa egitean errore orokorra itzultzen da.",
+  "status": "open",
+  "priority": "urgent",
+  "assignee": "ane",
+  "created_at": "2026-01-01T10:00:00Z",
+  "updated_at": "2026-01-01T10:00:00Z"
+}
+```
+
+Ticket-a existitzen ez bada, `404` itzultzen du:
+
+```json
+{ "detail": "Ticket ez da aurkitu" }
+```
+
 ## Egoera-aldaketak
 
 | Unetik | Nora | Baimenduta |
@@ -76,6 +101,7 @@ ticketak-api/
 │   └── db.py          # datu-basearen konexioa
 ├── tests/
 │   ├── conftest.py
+│   ├── test_get_ticket.py
 │   ├── test_tickets.py
 │   └── test_services.py
 ├── seed.py
