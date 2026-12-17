@@ -28,7 +28,7 @@ uvicorn app.main:app --reload
 |---|---|---|
 | `GET` | `/health` | Zerbitzuaren egoera |
 | `POST` | `/tickets` | Ticket berria sortu (`201`) |
-| `GET` | `/tickets?status=&priority=` | Ticketak zerrendatu eta iragazi |
+| `GET` | `/tickets?status=&priority=&tag=` | Ticketak zerrendatu eta iragazi |
 | `GET` | `/tickets/{id}` | Ticket bat lortu (`404` ez bada) |
 | `PATCH` | `/tickets/{id}` | Eremu batzuk eguneratu |
 | `DELETE` | `/tickets/{id}` | Ticket-a ezabatu (`204`) |
@@ -43,7 +43,8 @@ curl -X POST http://127.0.0.1:8000/tickets \
     "description": "Ordainketa egitean errore orokorra itzultzen da.",
     "status": "open",
     "priority": "urgent",
-    "assignee": "ane"
+    "assignee": "ane",
+    "tags": ["bug", "Urgent"]
   }'
 ```
 

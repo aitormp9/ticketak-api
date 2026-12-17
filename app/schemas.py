@@ -7,12 +7,30 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .models import TicketPriority, TicketStatus
 
 
+def normalize_tag(tag: str) -> str:
+    """Etiqueta bat bilaketarako eta gordetzeko forma kanonikoan utzi."""
+    return tag.strip().lower()
+
+
+def normalize_tags(tags: list[str]) -> list[str]:
+    """Etiquetas normalizatu, hutsak eta bikoiztuak kendu."""
+    normalized: list[str] = []
+    for tag in tags:
+        value = normalize_tag(tag)
+        if value and value not in normalized:
+            normalized.append(value)
+    if len(normalized) > 5:
+        raise ValueError("Ezin dira 5 etiketa baino gehiago gehitu")
+    return normalized
+
+
 class TicketBase(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
     status: TicketStatus = TicketStatus.open
     priority: TicketPriority = TicketPriority.medium
     assignee: str | None = Field(default=None, max_length=80)
+    tags: list[str] = Field(default_factory=list)
 
     @field_validator("title", "description", mode="before")
     @classmethod
@@ -28,6 +46,11 @@ class TicketBase(BaseModel):
             value = value.strip()
             return value or None
         return value
+
+    @field_validator("tags")
+    @classmethod
+    def normalize_tag_list(cls, value: list[str]) -> list[str]:
+        return normalize_tags(value)
 
 
 class TicketCreate(TicketBase):
@@ -40,6 +63,7 @@ class TicketUpdate(BaseModel):
     status: TicketStatus | None = None
     priority: TicketPriority | None = None
     assignee: str | None = Field(default=None, max_length=80)
+    tags: list[str] | None = None
 
     @field_validator("title", "description", mode="before")
     @classmethod
@@ -55,6 +79,13 @@ class TicketUpdate(BaseModel):
             value = value.strip()
             return value or None
         return value
+
+    @field_validator("tags")
+    @classmethod
+    def normalize_tag_list(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return normalize_tags(value)
 
 
 class TicketRead(TicketBase):

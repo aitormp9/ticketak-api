@@ -31,6 +31,42 @@ def test_create_and_get_ticket(client):
     assert response.json()["id"] == created["id"]
 
 
+def test_create_ticket_with_tags(client):
+    response = client.post(
+        "/tickets",
+        json=ticket_payload(tags=["bug", "Urgent"]),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["tags"] == ["bug", "urgent"]
+
+
+def test_tags_normalized_and_duplicates_removed(client):
+    response = client.post(
+        "/tickets",
+        json=ticket_payload(tags=[" BUG ", "bug", "Urgent", " urgent ", "frontend"]),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["tags"] == ["bug", "urgent", "frontend"]
+
+
+def test_create_ticket_without_tags_defaults_to_empty_list(client):
+    response = client.post("/tickets", json=ticket_payload())
+
+    assert response.status_code == 201
+    assert response.json()["tags"] == []
+
+
+def test_create_ticket_with_more_than_five_tags_is_rejected(client):
+    response = client.post(
+        "/tickets",
+        json=ticket_payload(tags=["one", "two", "three", "four", "five", "six"]),
+    )
+
+    assert response.status_code == 422
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -64,6 +100,67 @@ def test_list_tickets_filters_by_status_and_priority(client):
     assert combined.json()[0]["title"] == "Open high"
 
     assert client.get("/tickets?status=done").status_code == 422
+
+
+def test_list_tickets_filters_by_normalized_tag(client):
+    client.post("/tickets", json=ticket_payload(title="Bug ticket", tags=["Bug"]))
+    client.post("/tickets", json=ticket_payload(title="Frontend ticket", tags=["frontend"]))
+
+    response = client.get("/tickets", params={"tag": "  BUG "})
+
+    assert response.status_code == 200
+    assert [ticket["title"] for ticket in response.json()] == ["Bug ticket"]
+
+
+def test_list_tickets_combines_tag_status_and_priority(client):
+    client.post(
+        "/tickets",
+        json=ticket_payload(
+            title="Matching ticket",
+            status="open",
+            priority="high",
+            tags=["bug"],
+        ),
+    )
+    client.post(
+        "/tickets",
+        json=ticket_payload(
+            title="Wrong status",
+            status="blocked",
+            priority="high",
+            tags=["bug"],
+        ),
+    )
+    client.post(
+        "/tickets",
+        json=ticket_payload(
+            title="Wrong priority",
+            status="open",
+            priority="low",
+            tags=["bug"],
+        ),
+    )
+    client.post(
+        "/tickets",
+        json=ticket_payload(title="Wrong tag", status="open", priority="high", tags=["frontend"]),
+    )
+
+    response = client.get(
+        "/tickets",
+        params={"tag": "BUG", "status": "open", "priority": "high"},
+    )
+
+    assert response.status_code == 200
+    assert [ticket["title"] for ticket in response.json()] == ["Matching ticket"]
+
+
+def test_list_tickets_unknown_tag_returns_empty_list(client):
+    client.post("/tickets", json=ticket_payload(tags=["bug"]))
+
+    response = client.get("/tickets", params={"tag": "missing"})
+
+    assert response.status_code == 200
+    assert response.json() == []
 
 
 def test_get_ticket_not_found(client):
@@ -101,6 +198,34 @@ def test_patch_fields_and_blank_assignee(client):
     assert response.status_code == 200
     assert response.json()["title"] == "Titulu berria"
     assert response.json()["assignee"] is None
+
+
+def test_patch_replaces_tags(client):
+    ticket_id = client.post(
+        "/tickets",
+        json=ticket_payload(tags=["bug", "frontend"]),
+    ).json()["id"]
+
+    response = client.patch(
+        f"/tickets/{ticket_id}",
+        json={"tags": [" Urgent ", "BUG", "urgent"]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["tags"] == ["urgent", "bug"]
+
+
+def test_patch_without_tags_preserves_tags(client):
+    ticket_id = client.post(
+        "/tickets",
+        json=ticket_payload(tags=["bug", "frontend"]),
+    ).json()["id"]
+
+    response = client.patch(f"/tickets/{ticket_id}", json={"title": "Titulu berria"})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Titulu berria"
+    assert response.json()["tags"] == ["bug", "frontend"]
 
 
 def test_delete_ticket(client):

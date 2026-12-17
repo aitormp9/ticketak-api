@@ -46,6 +46,7 @@ def list_tickets(
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
     q: str | None = None,
+    tag: str | None = None,
 ) -> list[models.Ticket]:
     stmt = select(models.Ticket).order_by(models.Ticket.id)
 
@@ -67,7 +68,12 @@ def list_tickets(
         stmt = stmt.where(models.Ticket.status == status)
     if priority is not None:
         stmt = stmt.where(models.Ticket.priority == priority)
-    return list(db.scalars(stmt).all())
+    tickets = list(db.scalars(stmt).all())
+
+    normalized_tag = schemas.normalize_tag(tag) if tag is not None else ""
+    if normalized_tag:
+        tickets = [ticket for ticket in tickets if normalized_tag in ticket.tags]
+    return tickets
 
 
 def get_ticket(db: Session, ticket_id: int) -> models.Ticket | None:
@@ -79,7 +85,7 @@ def update_ticket(
 ) -> models.Ticket:
     updates = data.model_dump(exclude_unset=True)
 
-    for field in ("title", "description", "status", "priority"):
+    for field in ("title", "description", "status", "priority", "tags"):
         if field in updates and updates[field] is None:
             raise ValueError(f"{field} eremua ezin da null izan")
 

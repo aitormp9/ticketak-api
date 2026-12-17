@@ -19,6 +19,7 @@ TICKETS = [
         "status": TicketStatus.open,
         "priority": TicketPriority.high,
         "assignee": "ane",
+        "tags": ["bug", "login"],
     },
     {
         "title": "Faktura okerra PDFan",
@@ -26,6 +27,7 @@ TICKETS = [
         "status": TicketStatus.in_progress,
         "priority": TicketPriority.urgent,
         "assignee": "jon",
+        "tags": ["billing", "urgent"],
     },
     {
         "title": "Bilaketa motela da",
@@ -33,6 +35,7 @@ TICKETS = [
         "status": TicketStatus.blocked,
         "priority": TicketPriority.medium,
         "assignee": "ane",
+        "tags": ["performance"],
     },
     {
         "title": "UIan testu bat oker",
@@ -40,6 +43,7 @@ TICKETS = [
         "status": TicketStatus.closed,
         "priority": TicketPriority.low,
         "assignee": None,
+        "tags": ["ui"],
     },
     {
         "title": "APIak 500 ematen du",
@@ -47,6 +51,7 @@ TICKETS = [
         "status": TicketStatus.open,
         "priority": TicketPriority.urgent,
         "assignee": None,
+        "tags": ["bug", "api"],
     },
     {
         "title": "Pasahitza berrezartzeko mezua",
